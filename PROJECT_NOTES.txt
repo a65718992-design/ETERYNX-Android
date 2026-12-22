@@ -1,0 +1,25 @@
+ETERYNX PRO ULTRA — native device detection update
+
+Architecture
+- Android WebView app shell remains in com.eterynx.app.MainActivity.
+- DeviceProfileReader reads Android Build, Display, DisplayMetrics, ActivityManager.MemoryInfo and Runtime APIs.
+- The JavaScript bridge exposes getDeviceProfile() and calibrate().
+- The interface labels each device value REPORTED or UNAVAILABLE and displays its API source.
+
+Detection integrity
+- No guessed manufacturer/model/Android version/display/RAM/ABI/CPU core values.
+- Chipset, GPU, touch sampling rate and in-game FPS are explicitly Not Available because generic Android APIs do not reliably expose them.
+- Reported refresh rate is the display API's current reported mode, not a guarantee of the game's actual FPS.
+- RAM is labelled OS-reported. CPU cores are runtime-available processor count, not a chipset specification.
+- Device detection is deliberately not used to fabricate a sensitivity multiplier.
+
+Calibration integrity
+- Native calibration applies bounded changes based on user-entered practice feedback.
+- Baseline presets are not guaranteed headshot settings. The app cannot read gameplay or modify Free Fire settings.
+- Free Fire and Free Fire MAX are user-selected profiles, not auto-detected game packages.
+
+Build status
+- JavaScript syntax checked with Node.js; Android XML resources parsed successfully; ZIP integrity checked.
+- Fixed the HTML game-profile scope error and added local-storage validation.
+- Restricted WebView document loading to the exact bundled index.html asset.
+- A Gradle Android build and real-device QA were not run here because Gradle and the Android SDK are not installed in this workspace. Use the included GitHub Actions workflow to build the debug APK, then test on-device.
