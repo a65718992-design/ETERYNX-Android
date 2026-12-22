@@ -3,7 +3,8 @@ name: ETERYNX Android APK Build
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
@@ -11,6 +12,7 @@ permissions:
 
 jobs:
   build:
+    name: Build ETERYNX APK
     runs-on: ubuntu-latest
 
     steps:
@@ -24,33 +26,44 @@ jobs:
           java-version: '17'
 
       - name: Find Project ZIP
+        shell: bash
         run: |
+          echo "Checking repository files..."
+          ls -lah
+
           ZIP_FILE=$(find . -maxdepth 1 -type f \
-            -name 'ETERYNX_PRO_ULTRA_FIXED_SOURCE*.zip' | head -n 1)
+            -iname 'ETERYNX_PRO_ULTRA_FIXED_SOURCE*.zip' \
+            | sort | head -n 1)
 
           if [ -z "$ZIP_FILE" ]; then
-            echo "Project ZIP not found"
-            ls -lah
+            echo "ERROR: ETERYNX project ZIP not found!"
             exit 1
           fi
 
+          echo "Found project ZIP: $ZIP_FILE"
           echo "ZIP_FILE=$ZIP_FILE" >> "$GITHUB_ENV"
-          echo "Found $ZIP_FILE"
 
       - name: Extract Android project
+        shell: bash
         run: |
           mkdir -p extracted
           unzip -o "$ZIP_FILE" -d extracted
 
           PROJECT_DIR=$(find extracted -type f \
-            -name settings.gradle -printf '%h\n' | head -n 1)
+            -name settings.gradle \
+            -printf '%h\n' | head -n 1)
 
           if [ -z "$PROJECT_DIR" ]; then
-            echo "settings.gradle not found"
+            echo "ERROR: settings.gradle not found inside ZIP!"
             exit 1
           fi
 
-          test -f "$PROJECT_DIR/app/build.gradle"
+          if [ ! -f "$PROJECT_DIR/app/build.gradle" ]; then
+            echo "ERROR: app/build.gradle not found!"
+            exit 1
+          fi
+
+          echo "Android project found: $PROJECT_DIR"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
       - name: Set up Gradle
@@ -58,12 +71,27 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Build APK
-        run: gradle -p "$PROJECT_DIR" assembleDebug
+      - name: Build Debug APK
+        run: |
+          gradle -p "$PROJECT_DIR" assembleDebug
+
+      - name: Verify APK
+        run: |
+          APK_FILE=$(find "$PROJECT_DIR/app/build/outputs/apk/debug" \
+            -maxdepth 1 -name '*.apk' -type f | head -n 1)
+
+          if [ -z "$APK_FILE" ]; then
+            echo "ERROR: APK was not generated!"
+            exit 1
+          fi
+
+          echo "APK generated successfully:"
+          ls -lh "$APK_FILE"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: ETERY​​NX-PRO-ULTRA-APK
+          name: ETERYNX-PRO-ULTRA-APK
           path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+          retention-days: 7
