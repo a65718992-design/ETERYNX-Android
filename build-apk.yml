@@ -12,7 +12,6 @@ permissions:
 
 jobs:
   build:
-    name: Build ETERYNX APK
     runs-on: ubuntu-latest
 
     steps:
@@ -28,7 +27,6 @@ jobs:
       - name: Find Project ZIP
         shell: bash
         run: |
-          echo "Checking repository files..."
           ls -lah
 
           ZIP_FILE=$(find . -maxdepth 1 -type f \
@@ -36,11 +34,11 @@ jobs:
             | sort | head -n 1)
 
           if [ -z "$ZIP_FILE" ]; then
-            echo "ERROR: ETERYNX project ZIP not found!"
+            echo "ERROR: Project ZIP not found!"
             exit 1
           fi
 
-          echo "Found project ZIP: $ZIP_FILE"
+          echo "Found ZIP: $ZIP_FILE"
           echo "ZIP_FILE=$ZIP_FILE" >> "$GITHUB_ENV"
 
       - name: Extract Android project
@@ -54,16 +52,12 @@ jobs:
             -printf '%h\n' | head -n 1)
 
           if [ -z "$PROJECT_DIR" ]; then
-            echo "ERROR: settings.gradle not found inside ZIP!"
+            echo "ERROR: settings.gradle not found!"
             exit 1
           fi
 
-          if [ ! -f "$PROJECT_DIR/app/build.gradle" ]; then
-            echo "ERROR: app/build.gradle not found!"
-            exit 1
-          fi
+          test -f "$PROJECT_DIR/app/build.gradle"
 
-          echo "Android project found: $PROJECT_DIR"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
       - name: Set up Gradle
@@ -71,22 +65,13 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Build Debug APK
-        run: |
-          gradle -p "$PROJECT_DIR" assembleDebug
+      - name: Build APK
+        run: gradle -p "$PROJECT_DIR" assembleDebug
 
       - name: Verify APK
         run: |
-          APK_FILE=$(find "$PROJECT_DIR/app/build/outputs/apk/debug" \
-            -maxdepth 1 -name '*.apk' -type f | head -n 1)
-
-          if [ -z "$APK_FILE" ]; then
-            echo "ERROR: APK was not generated!"
-            exit 1
-          fi
-
-          echo "APK generated successfully:"
-          ls -lh "$APK_FILE"
+          test -n "$(find "$PROJECT_DIR/app/build/outputs/apk/debug" \
+            -maxdepth 1 -name '*.apk' -type f -print -quit)"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
